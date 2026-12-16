@@ -768,8 +768,8 @@ def generate_window():
         grid_item=tile_layout(600, False, GRID_TILE_WIDTH, GRID_THUMB_WIDTH, GRID_THUMB_HEIGHT, 'pv_mask_grid.png'),
         grid_focused=tile_layout(600, True, GRID_TILE_WIDTH, GRID_THUMB_WIDTH, GRID_THUMB_HEIGHT, 'pv_mask_grid.png'),
         grid_scrollbar=scrollbar(601, 600, 602, 1890, 190, 880),
-        loading=localize(30328),
-        empty=localize(30329),
+        loading=localize(31028),
+        empty=localize(31029),
     )
     directory = os.path.dirname(XML_PATH)
     if not os.path.isdir(directory):

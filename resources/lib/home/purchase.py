@@ -52,7 +52,7 @@ RESULT_FAILED = 'failed'
 
 
 def offer_label(offer):
-    return getString(30363 if offer['kind'] == 'rent' else 30364) % offer['label']
+    return getString(31063 if offer['kind'] == 'rent' else 31064) % offer['label']
 
 
 def choose_and_purchase(info, offers):
@@ -65,18 +65,18 @@ def choose_and_purchase(info, offers):
         return False
     offer = offers[choice]
     if not PURCHASE_ENABLED:
-        dialog.ok(info['title'], getString(30365) % _site())
+        dialog.ok(info['title'], getString(31065) % _site())
         return False
     if not pin_is_set():
         # purchases require the PIN of the add-on, set it up on first use
-        dialog.ok(getString(30366), getString(30377))
+        dialog.ok(getString(31066), getString(31077))
         if not set_pin():
             return False
     elif not check_pin():
         return False
     result = Workflow(info, offer).run()
     if result == RESULT_PURCHASED:
-        dialog.notification(_g.__plugin__, getString(30378), time=3000, sound=False)
+        dialog.notification(_g.__plugin__, getString(31078), time=3000, sound=False)
     return result == RESULT_PURCHASED
 
 
@@ -88,7 +88,7 @@ def cancel_purchase(info):
     dialog = xbmcgui.Dialog()
     order = orders[0]
     if len(orders) > 1:
-        choice = dialog.select(getString(30383), [o.get('description') or o.get('orderId', '') for o in orders])
+        choice = dialog.select(getString(31083), [o.get('description') or o.get('orderId', '') for o in orders])
         if choice < 0:
             return False
         order = orders[choice]
@@ -101,11 +101,11 @@ def cancel_purchase(info):
     if order.get('csrfToken') and order.get('asin'):
         result = Workflow(info, refund_order=order).run()
         if result == RESULT_PURCHASED:
-            dialog.notification(_g.__plugin__, getString(30382), time=3000, sound=False)
+            dialog.notification(_g.__plugin__, getString(31082), time=3000, sound=False)
         elif result == RESULT_FAILED and order.get('singleRefundLink'):
             _show_refund_link(info, order)
         return result == RESULT_PURCHASED
-    dialog.ok(getString(30381), getString(30380) % _site())
+    dialog.ok(getString(31081), getString(31080) % _site())
     return False
 
 
@@ -118,10 +118,10 @@ def _show_refund_link(info, order):
         Log(f'[Purchase] QR code failed: {e}', Log.ERROR)
         path = None
     if not path:
-        xbmcgui.Dialog().textviewer(getString(30381), getString(30385) % (order.get('description', ''), url))
+        xbmcgui.Dialog().textviewer(getString(31081), getString(31085) % (order.get('description', ''), url))
         return
-    QRDialog(getString(30381), path, '[CR][CR]'.join(x for x in (
-        getString(30392), f"[B]{info['title']}[/B][CR]{order.get('description', '')}", getString(30394)) if x)).doModal()
+    QRDialog(getString(31081), path, '[CR][CR]'.join(x for x in (
+        getString(31092), f"[B]{info['title']}[/B][CR]{order.get('description', '')}", getString(31094)) if x)).doModal()
 
 
 def _qr_image(url, key):
@@ -148,7 +148,7 @@ class QRDialog(xbmcgui.WindowDialog):
         box = xbmcgui.ControlTextBox(640, 215, 520, 300, font='font13', textColor='0xFFCCD6DD')
         self.addControl(box)
         box.setText(text)
-        self.addControl(xbmcgui.ControlLabel(640, 530, 520, 40, getString(30393), font='font12', textColor='0xFF8197A4'))
+        self.addControl(xbmcgui.ControlLabel(640, 530, 520, 40, getString(31093), font='font12', textColor='0xFF8197A4'))
 
     def onAction(self, action):
         self.close()
@@ -250,7 +250,7 @@ class Workflow:
             return RESULT_CANCELLED
         if name == CALLBACK_CSRF:
             # the tokens of the detail page are outdated, reloading the page renews them
-            xbmcgui.Dialog().ok(self._title, getString(30379))
+            xbmcgui.Dialog().ok(self._title, getString(31079))
             return RESULT_FAILED
         view = task.get('viewData') or {}
         return self._fail(view.get('title'), view.get('message'))
@@ -265,7 +265,7 @@ class Workflow:
 
         if layout == LAYOUT_CONFIRMATION:
             text = [view.get('messageBody'), view.get('messageBodySubtext'), view.get('submitButtonDetails'), view.get('messageFooterText')]
-            confirmed = dialog.yesno(_plain(view.get('messageBoxHeading')) or getString(30373),
+            confirmed = dialog.yesno(_plain(view.get('messageBoxHeading')) or getString(31073),
                                      '[CR]'.join(_plain(t) for t in text if t),
                                      nolabel=_plain(view.get('secondaryButtonText')) or getString(222),
                                      yeslabel=_plain(view.get('submitButtonText')))
@@ -295,17 +295,17 @@ class Workflow:
                 return None
             item = items[0]
             if len(items) > 1:
-                choice = dialog.select(_plain(view.get('refundItemsKey')) or getString(30383), [i.get('formatString', '') for i in items])
+                choice = dialog.select(_plain(view.get('refundItemsKey')) or getString(31083), [i.get('formatString', '') for i in items])
                 if choice < 0:
                     return {'action': template.get('cancelAction') or CANCEL_ACTION}
                 item = items[choice]
-            choice = dialog.select(_plain(view.get('cancellationReasonsKey')) or getString(30384),
+            choice = dialog.select(_plain(view.get('cancellationReasonsKey')) or getString(31084),
                                    [r.get('cancellationTitle', '') for r in reasons])
             if choice < 0:
                 return {'action': template.get('cancelAction') or CANCEL_ACTION}
             text = [view.get('bodyContent'), f"{view.get('refundAmountKey', '')} {item.get('refundAmount', '')}".strip()]
-            if not dialog.yesno(_plain(view.get('titleText')) or getString(30381), '[CR]'.join(_plain(t) for t in text if t),
-                                yeslabel=_plain(view.get('submitButtonText')) or getString(30381), nolabel=getString(222)):
+            if not dialog.yesno(_plain(view.get('titleText')) or getString(31081), '[CR]'.join(_plain(t) for t in text if t),
+                                yeslabel=_plain(view.get('submitButtonText')) or getString(31081), nolabel=getString(222)):
                 return {'action': template.get('cancelAction') or CANCEL_ACTION}
             return {'action': template['currentRefundAction'],
                     'clientData': {'returnReason': reasons[choice]['cancellationAction'], 'orderId': item.get('orderNumber')}}
@@ -325,5 +325,5 @@ class Workflow:
 
     def _fail(self, title=None, message=None):
         Log(f'[Purchase] {self._workflow_type} failed: {title!r} {message!r}', Log.ERROR)
-        xbmcgui.Dialog().ok(_plain(title) or self._title, _plain(message) or getString(30380) % _site())
+        xbmcgui.Dialog().ok(_plain(title) or self._title, _plain(message) or getString(31080) % _site())
         return RESULT_FAILED

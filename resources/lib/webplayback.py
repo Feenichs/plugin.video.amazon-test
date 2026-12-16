@@ -133,7 +133,7 @@ def _unfiltered(url):
     return url.replace('/ondemand/', '/').replace('/iad_2/', '/')
 
 
-def _subtitles(timed, port):
+def _subtitles(timed, proxy):
     """ Proxied subtitle URLs with Kodi-friendly file names, like the classic API path of the proxy """
     def lang_code(code):
         return code.split('-')[0].lower()
@@ -156,7 +156,7 @@ def _subtitles(timed, port):
             continue
         sdh = 'sdh' in (sub.get('subtype') or '').lower() or 'sdh' in (sub.get('type') or '').lower()
         variant = ('-[CC]' if sdh else '') + ('.Forced' if forced else '')
-        subs.append((lang, variant, f'http://127.0.0.1:{port}/subtitles/{quote_plus(sub["url"])}/{lang}{variant}.srt'))
+        subs.append((lang, variant, f'http://{proxy}/subtitles/{quote_plus(sub["url"])}/{lang}{variant}.srt'))
     return [s[2] for s in sorted(subs)]
 
 
@@ -205,11 +205,10 @@ def prepare(asin):
     lic_url = f'{g.ATVUrl}/playback/drm-vod/GetWidevineLicense?' + urlencode(_params(title_id))
     req_headers = dict(origin, **{'Cookie': '; '.join(f'{k}={v}' for k, v in cookie.items()), 'User-Agent': ua,
                                   'X-Pv-Envelope': envelope, 'X-Pv-Handoff': handoff})
-    port = s.proxyaddress.rsplit(':', 1)[-1]
     timecodes = {'skipElements': _skip_elements(data.get('transitionTimecodes') or {})}
     Log(f'[Web] Playing {asin} through the web player API', Log.INFO)
     return {'mpd': f'http://{s.proxyaddress}/mpd/{quote_plus(mpd)}/{quote_plus(_unfiltered(mpd))}',
-            'subs': _subtitles((data.get('timedTextUrls') or {}).get('result') or {}, port),
+            'subs': _subtitles((data.get('timedTextUrls') or {}).get('result') or {}, s.proxyaddress),
             'timecodes': timecodes,
             'lic_url': f'http://{s.proxyaddress}/wvlic/{quote_plus(lic_url)}',
             'req_headers': req_headers,

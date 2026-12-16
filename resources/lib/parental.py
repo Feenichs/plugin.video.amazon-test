@@ -100,7 +100,7 @@ def _ask_pin(heading):
 
 
 def _wrong_pin():
-    xbmcgui.Dialog().notification(_g.__plugin__, getString(30371), xbmcgui.NOTIFICATION_WARNING, 2000)
+    xbmcgui.Dialog().notification(_g.__plugin__, getString(31071), xbmcgui.NOTIFICATION_WARNING, 2000)
 
 
 # Parents' PIN, also for purchases
@@ -115,7 +115,7 @@ def check_pin():
     if not stored:
         return True
     for _ in range(MAX_PIN_ATTEMPTS):
-        pin = _ask_pin(getString(30369))
+        pin = _ask_pin(getString(31069))
         if not pin:
             return False
         if _matches(pin, stored):
@@ -127,18 +127,18 @@ def check_pin():
 def _new_pin(exclude=None):
     """ Ask a new PIN twice, None if cancelled or it is already used by someone else """
     dialog = xbmcgui.Dialog()
-    pin = _ask_pin(getString(30369) if exclude is None else getString(30410))
+    pin = _ask_pin(getString(31069) if exclude is None else getString(31110))
     if not pin:
         return None
-    if _ask_pin(getString(30370)) != pin:
-        dialog.ok(_g.__plugin__, getString(30372))
+    if _ask_pin(getString(31070)) != pin:
+        dialog.ok(_g.__plugin__, getString(31072))
         return None
     own = (exclude or {}).get('pin')
     others = [child['pin'] for child in _children() if child['pin'] != own]
     if exclude is not None:
         others.append(getConfig(PIN_CONFIG))
     if any(_matches(pin, stored) for stored in others):
-        dialog.ok(_g.__plugin__, getString(30415))
+        dialog.ok(_g.__plugin__, getString(31115))
         return None
     return pin
 
@@ -151,18 +151,18 @@ def set_pin():
     if not pin:
         return False
     writeConfig(PIN_CONFIG, _new_hash(pin))
-    xbmcgui.Dialog().notification(_g.__plugin__, getString(30375), time=2000, sound=False)
+    xbmcgui.Dialog().notification(_g.__plugin__, getString(31075), time=2000, sound=False)
     return True
 
 
 def remove_pin():
     if pin_is_set() and check_pin():
         writeConfig(PIN_CONFIG, '')
-        xbmcgui.Dialog().notification(_g.__plugin__, getString(30376), time=2000, sound=False)
+        xbmcgui.Dialog().notification(_g.__plugin__, getString(31076), time=2000, sound=False)
         if getConfig(AGE_CONFIG):
             # without the parents' PIN the limits could not be changed any more
             writeConfig(AGE_CONFIG, '')
-            xbmcgui.Dialog().ok(getString(30396), getString(30417))
+            xbmcgui.Dialog().ok(getString(31096), getString(31117))
 
 
 # Playback
@@ -182,8 +182,8 @@ def may_play(rating, title=''):
         if age < int(limit):
             return True
         required = age
-    label = age_label(age) if age is not None else getString(30402)
-    heading = getString(30413) % (f'{title} ({label})' if title else label)
+    label = age_label(age) if age is not None else getString(31102)
+    heading = getString(31113) % (f'{title} ({label})' if title else label)
     for _ in range(MAX_PIN_ATTEMPTS):
         pin = _ask_pin(heading)
         if not pin:
@@ -194,7 +194,7 @@ def may_play(rating, title=''):
             continue
         if unlocks >= required:
             return True
-        xbmcgui.Dialog().ok(_g.__plugin__, getString(30414) % age_label(unlocks))
+        xbmcgui.Dialog().ok(_g.__plugin__, getString(31114) % age_label(unlocks))
         return False
     return False
 
@@ -205,7 +205,7 @@ def _require_parents_pin():
     """ The settings need the parents' PIN, set it up if there is none """
     if pin_is_set():
         return check_pin()
-    xbmcgui.Dialog().ok(getString(30396), getString(30416))
+    xbmcgui.Dialog().ok(getString(31096), getString(31116))
     return set_pin()
 
 
@@ -215,25 +215,25 @@ def age_settings():
         return
     dialog = xbmcgui.Dialog()
     limit = getConfig(AGE_CONFIG)
-    options = [('', getString(30399)), ('0', getString(30400))] + [(str(age), getString(30401) % age_label(age)) for age in AGES[1:]]
+    options = [('', getString(31099)), ('0', getString(31100))] + [(str(age), getString(31101) % age_label(age)) for age in AGES[1:]]
     current = next((i for i, (value, _) in enumerate(options) if value == limit), 0)
-    choice = dialog.select(getString(30397).rstrip('…'), [label for _, label in options], preselect=current)
+    choice = dialog.select(getString(31097).rstrip('…'), [label for _, label in options], preselect=current)
     if choice < 0:
         return
     writeConfig(AGE_CONFIG, options[choice][0])
     if options[choice][0] == '':
         return
-    unrated = [getString(30403), getString(30404), getString(30405)]
+    unrated = [getString(31103), getString(31104), getString(31105)]
     current = int(getConfig(UNRATED_CONFIG, str(UNRATED_PARENTS)))
-    choice = dialog.select(getString(30402), unrated, preselect=current)
+    choice = dialog.select(getString(31102), unrated, preselect=current)
     if choice >= 0:
         writeConfig(UNRATED_CONFIG, str(choice))
-    dialog.notification(_g.__plugin__, getString(30375), time=2000, sound=False)
+    dialog.notification(_g.__plugin__, getString(31075), time=2000, sound=False)
 
 
 def _choose_age(heading, preselect=0):
     ages = AGES[:-1]
-    choice = xbmcgui.Dialog().select(heading, [getString(30409) % age_label(age) for age in ages],
+    choice = xbmcgui.Dialog().select(heading, [getString(31109) % age_label(age) for age in ages],
                                      preselect=ages.index(preselect) if preselect in ages else 0)
     return ages[choice] if choice >= 0 else None
 
@@ -245,34 +245,34 @@ def children_settings():
     dialog = xbmcgui.Dialog()
     while True:
         children = _children()
-        entries = [f"{child['name']} · {getString(30409) % age_label(child['age'])}" for child in children]
-        choice = dialog.select(getString(30398).rstrip('…'), entries + [getString(30406)])
+        entries = [f"{child['name']} · {getString(31109) % age_label(child['age'])}" for child in children]
+        choice = dialog.select(getString(31098).rstrip('…'), entries + [getString(31106)])
         if choice < 0:
             return
         if choice == len(children):
-            name = dialog.input(getString(30407)).strip()
+            name = dialog.input(getString(31107)).strip()
             if not name:
                 continue
-            age = _choose_age(getString(30408))
+            age = _choose_age(getString(31108))
             if age is None:
                 continue
             pin = _new_pin(exclude={})
             if pin:
                 children.append({'name': name, 'age': age, 'pin': _new_hash(pin)})
                 _save_children(children)
-                dialog.notification(_g.__plugin__, getString(30375), time=2000, sound=False)
+                dialog.notification(_g.__plugin__, getString(31075), time=2000, sound=False)
             continue
         child = children[choice]
-        action = dialog.contextmenu([getString(30410), getString(30411), getString(30412)])
+        action = dialog.contextmenu([getString(31110), getString(31111), getString(31112)])
         if action == 0:
             pin = _new_pin(exclude=child)
             if pin:
                 child['pin'] = _new_hash(pin)
         elif action == 1:
-            age = _choose_age(getString(30408), child['age'])
+            age = _choose_age(getString(31108), child['age'])
             if age is not None:
                 child['age'] = age
-        elif action == 2 and dialog.yesno(child['name'], getString(30412) + '?'):
+        elif action == 2 and dialog.yesno(child['name'], getString(31112) + '?'):
             children.remove(child)
         else:
             continue

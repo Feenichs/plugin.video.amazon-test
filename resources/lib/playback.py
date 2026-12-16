@@ -4,7 +4,6 @@
 import base64
 import os
 import re
-import pickle
 import shlex
 import json
 import subprocess
@@ -17,10 +16,11 @@ from urllib.parse import quote_plus, urlencode
 import xbmc, xbmcgui, xbmcvfs, xbmcplugin
 from inputstreamhelper import Helper
 
-from .common import Globals, Settings, jsonRPC, sleep, MechanizeLogin, findKey, return_item, get_key
+from .common import Globals, Settings, jsonRPC, sleep, MechanizeLogin, get_key
+from .db import get_resume_point, save_resume_point
 from .logging import Log
 from .configs import getConfig
-from .network import getURL, getURLData, getATVData, GrabJSON
+from .network import getURL, getURLData, getATVData, getPlaybackEnvelope, getPlaybackOptions, getPlaybackResources
 from .l10n import getString
 
 
@@ -86,8 +86,8 @@ def PlayVideo(name, asin, adultstr, streamtype, forcefb=0, resume=-1, rating=Non
         fr = round(float(num) / float(den or 1), 3)
         return str(fr).replace('.0', '')
 
-    def _ParseStreams(suc, data, retmpd=False, bypassproxy=False, webid=False):
-        HostSet = 'Cloudfront' if _s.pref_host == 'Auto' and (not _s.audio_description) and (streamtype != 2) and webid else _s.pref_host
+    def _ParseStreams(suc, data, retmpd=False, bypassproxy=False, webid=False, streamtype=0):
+        HostSet = 'Cloudfront' if _s.pref_host == 'Auto' and (not _s.audio_description) and (streamtype < 2) and webid else _s.pref_host
         bypassproxy = bypassproxy if streamtype != 1 else True
         subUrls = []
         hosts = []
@@ -96,14 +96,57 @@ def PlayVideo(name, asin, adultstr, streamtype, forcefb=0, resume=-1, rating=Non
         if not suc:
             return False, data, None
 
-        timecodes = data.get('transitionTimecodes', {})
+        timecodes = data.get('transitionTimecodes', {}) or {}
+        if 'skipElements' not in timecodes and isinstance(timecodes.get('result'), dict):
+            skip_map = {'SKIP_INTRO': 'INTRO', 'SKIP_RECAP': 'RECAP'}
+            skip_elems = []
+            for ev in (timecodes['result'].get('events') or []):
+                ev_type = ev.get('eventType', '')
+                if ev_type in skip_map and ev.get('startTimeMs') is not None and ev.get('endTimeMs') is not None:
+                    skip_elems.append({
+                        'elementType': skip_map[ev_type],
+                        'startTimecodeMs': ev['startTimeMs'],
+                        'endTimecodeMs': ev['endTimeMs'],
+                    })
+            timecodes = {'skipElements': skip_elems}
 
-        if retmpd and ('subtitles' in data):
-            subUrls = [sub['url'] for sub in data['subtitles'] if 'url' in sub.keys()]
+        if retmpd:
+            if 'subtitles' in data:
+                subUrls = [sub['url'] for sub in data['subtitles'] if isinstance(sub, dict) and 'url' in sub]
+            elif isinstance(data.get('timedTextUrls'), dict) and isinstance(data['timedTextUrls'].get('result'), dict):
+                tt_res = data['timedTextUrls']['result']
+                for key in ('subtitleUrls', 'forcedNarrativeUrls'):
+                    for sub in (tt_res.get(key) or []):
+                        if isinstance(sub, dict) and sub.get('url'):
+                            subUrls.append(sub['url'])
 
-        if 'audioVideoUrls' in data.keys():
+        def _order_url_sets(url_sets, default_id):
+            ordered = list(url_sets)
+            if default_id:
+                for item in ordered:
+                    if isinstance(item, dict) and item.get('urlSetId') == default_id:
+                        ordered.insert(0, item)
+                        break
+            return ordered
+
+        if isinstance(data.get('vodPlaybackUrls'), dict) and isinstance(data['vodPlaybackUrls'].get('result'), dict):
+            pb = data['vodPlaybackUrls']['result'].get('playbackUrls', {})
+            hosts = _order_url_sets(pb.get('urlSets') or [], pb.get('defaultUrlSetId'))
+        elif isinstance(data.get('vodPlaylistedPlaybackUrls'), dict) and isinstance(data['vodPlaylistedPlaybackUrls'].get('result'), dict):
+            pb = data['vodPlaylistedPlaybackUrls']['result'].get('playbackUrls', {})
+            for entry in (pb.get('intraTitlePlaylist') or []):
+                if isinstance(entry, dict) and entry.get('type') == 'Main' and entry.get('urls'):
+                    hosts = list(entry['urls'])
+                    break
+        elif isinstance(data.get('liveLinearPlaybackUrls'), dict) and isinstance(data['liveLinearPlaybackUrls'].get('result'), dict):
+            ll = data['liveLinearPlaybackUrls']['result']
+            hosts = _order_url_sets(ll.get('urlSets') or [], ll.get('defaultUrlSetId'))
+        elif isinstance(data.get('livePlaybackUrls'), dict) and isinstance(data['livePlaybackUrls'].get('result'), dict):
+            lp = data['livePlaybackUrls']['result']
+            hosts = _order_url_sets(lp.get('urlSets') or [], lp.get('defaultUrlSetId'))
+        elif 'audioVideoUrls' in data:
             hosts = data['audioVideoUrls']['avCdnUrlSets']
-        elif 'playbackUrls' in data.keys():
+        elif 'playbackUrls' in data:
             defid = data['playbackUrls']['defaultUrlSetId']
             h_dict = data['playbackUrls']['urlSets']
             hosts = [h_dict[k] for k in h_dict]
@@ -114,22 +157,25 @@ def PlayVideo(name, asin, adultstr, streamtype, forcefb=0, resume=-1, rating=Non
         Log(f"auxCacheKey: {auxKey}", Log.DEBUG)
 
         while hosts:
+            prefHost = False if (HostSet == 'Auto' or HostSet.lower() not in str(hosts).lower()) else HostSet
+            matched_any = False
             for cdn in list(hosts):
-                prefHost = False if HostSet not in str(hosts) or HostSet == 'Auto' else HostSet
                 cdn_item = cdn
 
-                if 'urls' in cdn:
+                if isinstance(cdn, dict) and 'urls' in cdn and isinstance(cdn['urls'], dict) and 'manifest' in cdn['urls']:
                     cdn = cdn['urls']['manifest']
-                if prefHost and prefHost not in cdn['cdn']:
+                cdn_name = str(cdn.get('cdn', '')) if isinstance(cdn, dict) else ''
+                if prefHost and prefHost.lower() not in cdn_name.lower():
                     continue
-                Log('Using Host: ' + cdn['cdn'])
+                matched_any = True
+                Log('Using Host: ' + cdn_name)
 
                 urlset = cdn['avUrlInfoList'][0] if 'avUrlInfoList' in cdn else cdn
 
-                data = getURL(urlset['url'], rjson=False, check=retmpd)
-                if not data:
+                mpd_data = getURL(urlset['url'], rjson=False, check=retmpd)
+                if not mpd_data:
                     hosts.remove(cdn_item)
-                    Log('Host not reachable: ' + cdn['cdn'])
+                    Log('Host not reachable: ' + cdn_name)
                     continue
 
                 returl = urlset['url']
@@ -137,13 +183,12 @@ def PlayVideo(name, asin, adultstr, streamtype, forcefb=0, resume=-1, rating=Non
                 if auxKey and auxKey in returl:
                     regex = r'(.*\/)([^\/]*' + auxKey + r'[^\/]*\/)'
                     returl = re.sub(regex, r'\1', returl)
-
-                if (not _s.audio_description) and (streamtype != 2) and webid:
+                if (not _s.audio_description) and (streamtype < 2) and webid:
                     while '$' in returl:
                         regex = r'(.*\/)([^\/]*\$[^\/]*\/)'
                         returl = re.sub(regex, r'\1', returl)
                     if 'amazon.pv-cdn.net' in returl:
-                        returl = returl.replace( '/dm/', '/')
+                        returl = returl.replace('/dm/', '/')
                     returl = re.sub(r'(\/ww_[^\/]*)', '', returl)
                     returl = returl.replace('/ondemand/', '/').replace('/iad_2/', '/')
                     if not getURL(returl, rjson=False, check=retmpd):
@@ -152,7 +197,9 @@ def PlayVideo(name, asin, adultstr, streamtype, forcefb=0, resume=-1, rating=Non
                 if not bypassproxy:
                     returl = f'http://{_s.proxyaddress}/mpd/{quote_plus(returl)}'
 
-                return (returl, subUrls, timecodes) if retmpd else (True, _extrFr(data), None)
+                return (returl, subUrls, timecodes) if retmpd else (True, _extrFr(mpd_data), None)
+            if not matched_any:
+                break
         return False, getString(30217), None
 
     def _getCmdLine(videoUrl, asin):
@@ -170,7 +217,13 @@ def PlayVideo(name, asin, adultstr, streamtype, forcefb=0, resume=-1, rating=Non
                 return False, nobr_str
 
             if frdetect:
-                suc, fr = _ParseStreams(*getURLData('catalog/GetPlaybackResources', asin, extra=True, useCookie=True))[:2]
+                cookie = MechanizeLogin(preferToken=False)
+                env, resolved_tid, rtype = getPlaybackEnvelope(asin, streamtype=0, useCookie=cookie)
+                if env:
+                    prs_suc, prs_data, _ = getPlaybackResources(resolved_tid, 0, env, useCookie=cookie, devicetypeid=_g.dtid_web, resource_type=rtype)
+                    suc, fr = _ParseStreams(prs_suc, prs_data, webid=True)[:2]
+                else:
+                    suc, fr = _ParseStreams(*getURLData('catalog/GetPlaybackResources', asin, extra=True, useCookie=True))[:2]
                 if not suc:
                     return False, fr
             else:
@@ -253,10 +306,18 @@ def PlayVideo(name, asin, adultstr, streamtype, forcefb=0, resume=-1, rating=Non
             process = subprocess.Popen(args)
             if _g.platform & _g.OS_LE:
                 result = 1
-                while result != 0:
-                    p = subprocess.Popen('pgrep chrome > /dev/null', shell=True)
-                    p.wait()
-                    result = p.returncode
+                le_deadline = time.time() + 15.0
+                while result != 0 and time.time() < le_deadline and not _g.monitor.abortRequested():
+                    try:
+                        cp = subprocess.run(
+                            ['pgrep', 'chrome'],
+                            stdout=subprocess.DEVNULL,
+                            stderr=subprocess.DEVNULL,
+                            timeout=2
+                        )
+                        result = cp.returncode
+                    except Exception:
+                        break
 
         if isAdult and pininput:
             if fullscr:
@@ -324,71 +385,7 @@ def PlayVideo(name, asin, adultstr, streamtype, forcefb=0, resume=-1, rating=Non
 
         xbmc.executebuiltin(f'StartAndroidActivity("{pkg}", "{act}", "", "{url}")')
 
-    def _EventState(asin):
-        streamtype = 2
-        u_path = '' if _g.UsePrimeVideo else '/gp/video'
-        data = GrabJSON(_g.BaseUrl + u_path + '/detail/' + asin)
-        if data:
-            state = data['state']
-            tid = state['pageTitleId']
-            detail = return_item(state, 'detail', 'detail', tid)
-            msg = return_item(state, 'action', 'atf',  tid, 'messages')
-            ent = msg.get('entitlementType', 'entitled').lower() == 'entitled'
-            notif = get_key('', msg, 'buyBoxMessage' if ent else 'focusMessage', 'dvMessage', 'string').replace('{lineBreak}', '\n')
-            pid, livestate = _listStreams(state, tid, detail['liveState'].get('id', '').lower())
-            if not livestate:
-                return -1, -1
-            asin = pid if pid else asin
-            tt = detail['titleType'].lower()
-            if not notif:
-                if livestate == 'ended':
-                    livestate = 'replay'
-                notif = detail['dateTimeBadge']
-            if livestate in ['upcoming', 'ended'] or not pid:
-                _g.dialog.notification(getString(30203), notif, xbmcgui.NOTIFICATION_INFO)
-                return -1, -1
-            if livestate != 'live' and tt == 'event':
-                streamtype = 0
-        return streamtype, asin
-
-    def _listStreams(state, tid, livestate):
-        pid = findKey('playbackID', state)
-        container = get_key([], state, 'containers', tid)
-        pbActions = get_key([], state, 'action', 'atf', tid, 'playbackActions', 'main', 'children')
-        str_list = []
-        for child in pbActions:
-            title = child['label'].replace('{lineBreak}', ' / ')
-            state = 'live' if child['videoMaterialType'].lower() == 'live' else 'replay'
-            str_list.append([title, child['playbackID'], state])
-        for cont in container:
-            heading = cont['title']
-            streams = cont.get('entities', [])
-            for stream in streams:
-                ec = stream.get('entitlementCues', {})
-                live_state = get_key('replay', stream, 'liveInfo', 'status').lower()
-                live_badge = 'inactive' not in get_key('inactive', ec, 'titleMetadataBadge', 'level')
-                is_entitled = get_key('', ec, 'focusMessage', 'icon') != 'OFFER_ICON'
-                widget_type = stream.get('widgetType', '').lower()
-                if live_badge and live_state == 'upcoming':
-                    live_state = 'live'
-                if live_state not in ['upcoming', 'ended'] and widget_type != 'titlecard' and is_entitled and stream['titleID'] not in [x[1] for x in str_list]:
-                    str_list.append([f"{heading}: {stream['displayTitle']}", stream['titleID'], live_state])
-        if len(str_list) > 0:
-            num = 0 if len(str_list) == 1 else _g.dialog.select('', [s[0] for s in str_list], preselect=0)
-            return [str_list[num][1], str_list[num][2]] if num > -1 else [pid, False]
-        return pid, livestate
-
     def _IStreamPlayback(asin, name, streamtype, isAdult, extern, resume=-1):
-        bypassproxy = _s.proxy_mpdalter or (streamtype > 1)
-        if streamtype == 3:
-            streamtype, asin = _EventState(asin)
-            if streamtype < 0:
-                return False
-        vMT = ['Feature', 'Trailer', 'LiveStreaming'][streamtype]
-        dRes = 'PlaybackUrls' if streamtype > 1 else 'PlaybackUrls,SubtitleUrls,ForcedNarratives,TransitionTimecodes'
-        opt = '&liveManifestType=accumulating,live&playerType=xp&playerAttributes={"frameRate":"HFR"}&deviceFrameRateOverride=High' if streamtype > 1 else ''
-        # Without Widevine L1 Amazon only licenses SD (getURLData requests it), trailers aren't encrypted
-        sd_only = not _s.wvl1_device and streamtype != 1 and not _s.l3_request_hd
 
         inputstream_helper = Helper('mpd', drm='com.widevine.alpha')
         if not inputstream_helper.check_inputstream():
@@ -406,40 +403,123 @@ def PlayVideo(name, asin, adultstr, streamtype, forcefb=0, resume=-1, rating=Non
                 Log(f'[Web] Web player API failed: {e} {traceback.format_exc()}', Log.ERROR)
             if not web:
                 Log('[Web] Falling back to the classic playback API', Log.INFO)
+        use_new_prs = False
+        playback_envelope = None
+        session_handoff_token = ''
         if web:
             mpd, subs, timecodes = web['mpd'], web['subs'], web['timecodes']
             licURL, req_param, headers, req_headers = web['lic_url'], web['req_param'], web['headers'], web['req_headers']
-            cookie, dtid, sd_only = web['cookie'], _g.dtid_web, False
+            cookie, dtid = web['cookie'], _g.dtid_web
         else:
-            # The following code can run two times. In the first iteration, token auth
-            # will be prefered. If the request is successful, the loop will be aborted.
-            # If not, then the second iteration will fall back to cookie authentification
-            # and try again. This is neccessary for content like Amazon Freevee, which is not
-            # available though token based authentification.
+            # Try Amazon's new PRS playback endpoints first:
+            #   VOD / Trailer:  /playback/prs/GetVodPlaybackResources        + /playback/drm-vod/GetWidevineLicense
+            #   Live Linear TV: /playback/prs/GetLiveLinearPlaybackResources + /playback/drm-linear/GetWidevineLicense
+            #   Live Sports:    /playback/prs/GetLivePlaybackResources       + /playback/drm/GetWidevineLicense
+            drm_url = ''
+            success = False
+            data = None
 
-            for preferTokenToCookie in ([True, False] if _s.wvl1_device and streamtype != 2 else [False]):
-                playback_vars = _getPlaybackVars(preferToken=preferTokenToCookie)
-                if not playback_vars:
-                    _g.dialog.notification(getString(30203), getString(30200), xbmcgui.NOTIFICATION_ERROR)
-                    Log('Login error at playback')
+            playback_vars = _getPlaybackVars(preferToken=False)
+            if not playback_vars:
+                _g.dialog.notification(getString(30203), getString(30200), xbmcgui.NOTIFICATION_ERROR)
+                Log('Login error at playback')
+                return False
+            cookie, req_param, headers, dtid, req_headers = playback_vars
+
+            def _pick_option(options, heading):
+                if len(options) > 1:
+                    opt_labels = [o.get('label') or o.get('tid') or str(idx + 1) for idx, o in enumerate(options)]
+                    preselect = next((idx for idx, o in enumerate(options) if o.get('selected')), 0)
+                    sel = _g.dialog.select(heading or name, opt_labels, preselect=preselect)
+                    if sel < 0:
+                        Log(f'Playback stream selection cancelled for {asin}', Log.DEBUG)
+                        return None
+                    Log(f'Selected playback stream: {opt_labels[sel]}', Log.DEBUG)
+                    return options[sel]
+                return options[0] if options else None
+
+            pb_options, pb_heading, pb_notice = getPlaybackOptions(
+                asin, streamtype=streamtype, useCookie=cookie
+            )
+            if pb_notice is not None:
+                _g.dialog.notification(getString(30203), pb_notice, xbmcgui.NOTIFICATION_INFO)
+                return False
+
+            chosen_opt = None
+            if pb_options:
+                chosen_opt = _pick_option(pb_options, pb_heading)
+                if chosen_opt is None:
                     return False
-                cookie, req_param, headers, dtid, req_headers = playback_vars
+                asin = chosen_opt.get('tid') or asin
+                streamtype = chosen_opt.get('streamtype', streamtype)
+                # Event container items (e.g. Highlights, Bonusinhalte, alternate courts) have their own titleID
+                # without an inline playbackEnvelope -> resolve that specific titleID lazily now
+                if not chosen_opt.get('env'):
+                    sub_opts, sub_heading, _ = getPlaybackOptions(
+                        asin, streamtype=streamtype, useCookie=cookie, resolve_only=True
+                    )
+                    if sub_opts:
+                        sub_opt = _pick_option(sub_opts, sub_heading)
+                        if sub_opt is None:
+                            return False
+                        chosen_opt = sub_opt
+                        asin = chosen_opt.get('tid') or asin
+                        streamtype = chosen_opt.get('streamtype', streamtype)
 
-                success, data = getURLData('catalog/GetPlaybackResources', asin, extra=True, vMT=vMT, dRes=dRes, useCookie=cookie, devicetypeid=dtid,
-                                           proxyEndpoint=(None if bypassproxy else 'gpr'), opt=opt)
-                if success or not isinstance(cookie, dict):
-                    break
+            bypassproxy = (not _g.use_mpd_proxy) or (streamtype > 1)
+            vMT = ['Feature', 'Trailer', 'LiveStreaming', 'LiveStreaming'][min(streamtype, 3)]
+            dRes = 'PlaybackUrls' if streamtype > 1 else 'PlaybackUrls,SubtitleUrls,ForcedNarratives,TransitionTimecodes'
+            opt = '&liveManifestType=live&playerType=xp&playerAttributes={"frameRate":"HFR"}&deviceFrameRateOverride=High' if streamtype > 1 else ''
 
-            mpd, subs, timecodes = _ParseStreams(success, data, retmpd=True, bypassproxy=bypassproxy, webid=dtid == _g.dtid_web)
+            resolved_tid = asin
+            resource_type = None
+            if chosen_opt:
+                playback_envelope = chosen_opt.get('env') or None
+                resolved_tid = chosen_opt.get('tid') or asin
+                resource_type = chosen_opt.get('rtype')
+
+            if playback_envelope:
+                use_new_prs = True
+                success, data, drm_url = getPlaybackResources(
+                    resolved_tid, streamtype, playback_envelope,
+                    useCookie=cookie, devicetypeid=dtid,
+                    proxyEndpoint=(None if bypassproxy else 'gpr'),
+                    resource_type=resource_type
+                )
+                if success and isinstance(data, dict):
+                    session_handoff_token = get_key('', data, 'sessionization', 'sessionHandoffToken')
+            else:
+                Log(f'playbackEnvelope unavailable for {asin} (streamtype={streamtype}), falling back to legacy GetPlaybackResources', Log.WARNING)
+                # Legacy fallback: try Android token auth first on L1 devices, then cookie auth (e.g. Freevee)
+                for preferTokenToCookie in ([True, False] if _s.wvl1_device and streamtype < 2 else [False]):
+                    playback_vars = _getPlaybackVars(preferTokenToCookie)
+                    if not playback_vars:
+                        _g.dialog.notification(getString(30203), getString(30200), xbmcgui.NOTIFICATION_ERROR)
+                        Log('Login error at playback')
+                        return False
+                    cookie, req_param, headers, dtid, req_headers = playback_vars
+
+                    success, data = getURLData('catalog/GetPlaybackResources', asin, extra=True, vMT=vMT, dRes=dRes, useCookie=cookie, devicetypeid=dtid,
+                                               proxyEndpoint=(None if bypassproxy else 'gpr'), opt=opt)
+                    if success or not isinstance(cookie, dict):
+                        break
+
+            mpd, subs, timecodes = _ParseStreams(success, data, retmpd=True, bypassproxy=bypassproxy, webid=dtid == _g.dtid_web, streamtype=streamtype)
             if not mpd:
                 _g.dialog.notification(getString(30203), subs, xbmcgui.NOTIFICATION_ERROR)
                 return False
 
-            licURL = getURLData('catalog/GetPlaybackResources', asin, devicetypeid=dtid, opt=req_param, extra=True, vMT=vMT, dRes='Widevine2License', retURL=True)
-            if not bypassproxy:
-                # through the proxy, which logs Amazon's reason when it refuses the license
+            if use_new_prs:
+                licURL = drm_url
+            else:
+                licURL = getURLData('catalog/GetPlaybackResources', asin, devicetypeid=dtid, opt=req_param, extra=True, vMT=vMT, dRes='Widevine2License', retURL=True)
+
+            if _g.use_mpd_proxy and _s.proxyaddress:
+                # through the proxy, which logs Amazon's reason when it refuses the license (incl. Downgrade.Sd)
                 licURL = f'http://{_s.proxyaddress}/lic/{quote_plus(licURL)}'
-        skip = timecodes.get('skipElements')
+        # Without Widevine L1 Amazon only licenses SD (network.py requests it), trailers aren't encrypted
+        sd_only = not web and not _s.wvl1_device and streamtype != 1 and not _s.l3_request_hd
+        skip = timecodes.get('skipElements') if isinstance(timecodes, dict) else None
         Log(f'Skip Items: {skip}', Log.DEBUG)
 
         from xbmcaddon import Addon as KodiAddon
@@ -481,7 +561,48 @@ def PlayVideo(name, asin, adultstr, streamtype, forcefb=0, resume=-1, rating=Non
         if sd_only:
             listitem.setProperty('inputstream.adaptive.chooser_resolution_secure_max', '480p')
 
-        if list(map(int, is_version.split('.'))) < [22, 1, 5]:
+        if use_new_prs:
+            prs_lic_headers = deepcopy(req_headers)
+            prs_lic_headers.update({
+                'Content-Type': 'text/plain',
+                'Accept': '*/*',
+                'Origin': _g.BaseUrl,
+                'Referer': f'{_g.BaseUrl}/',
+            })
+            if list(map(int, is_version.split('.'))) < [22, 1, 5]:
+                lic_body_legacy = json.dumps({
+                    'includeHdcpTestKey': True,
+                    'playbackEnvelope': playback_envelope,
+                    'sessionHandoffToken': session_handoff_token,
+                    'licenseChallenge': '__SSM__',
+                }, separators=(',', ':'))
+                lic_post = quote_plus(lic_body_legacy).replace('__SSM__', 'b{SSM}')
+                listitem.setProperty(f'{_g.is_addon}.license_type', 'com.widevine.alpha')
+                listitem.setProperty(f'{_g.is_addon}.license_key', f'{licURL}|{urlencode(prs_lic_headers)}|{lic_post}|JBlicense')
+            else:
+                lic_body = json.dumps({
+                    'includeHdcpTestKey': True,
+                    'playbackEnvelope': playback_envelope,
+                    'sessionHandoffToken': session_handoff_token,
+                    'licenseChallenge': '{CHA-B64}',
+                }, separators=(',', ':'))
+                drm_cfg = {
+                    'com.widevine.alpha': {
+                        'force_single_session': True,
+                        'license': {
+                            'server_url': licURL,
+                            'req_headers': urlencode(prs_lic_headers),
+                            'req_data': base64.b64encode(lic_body.encode('utf-8')).decode('utf-8'),
+                            'unwrapper': 'json,base64',
+                            'unwrapper_params': {'path_data': 'widevineLicense/license'},
+                        }
+                    }
+                }
+                listitem.setProperty('inputstream.adaptive.drm', json.dumps(drm_cfg))
+                # On some platforms the audio secure decoder is not supported by ISA, you need to set "check_hdcp" to exclude them
+                isa_cfg = {"check_hdcp": "license"}
+                listitem.setProperty('inputstream.adaptive.config', json.dumps(isa_cfg))
+        elif list(map(int, is_version.split('.'))) < [22, 1, 5]:
             listitem.setProperty(f'{_g.is_addon}.license_type', 'com.widevine.alpha')
             listitem.setProperty(f'{_g.is_addon}.license_key', licURL + req_param)
             if web and web.get('cert'):
@@ -505,6 +626,9 @@ def PlayVideo(name, asin, adultstr, streamtype, forcefb=0, resume=-1, rating=Non
                        }
 
             listitem.setProperty('inputstream.adaptive.drm', json.dumps(drm_cfg))
+            # On some platforms the audio secure decoder is not supported by ISA, you need to set "check_hdcp" to exclude them
+            isa_cfg = {"check_hdcp": "license"}
+            listitem.setProperty('inputstream.adaptive.config', json.dumps(isa_cfg))
 
         player = _AmazonPlayer()
         player.asin = asin
@@ -776,31 +900,16 @@ class _AmazonPlayer(xbmc.Player):
         return True
 
     def getResumePoint(self):
-        from codecs import open as co
         # Trailers and live streams share the ASIN of the feature, they must not touch its resume point
-        if not xbmcvfs.exists(self.resumedb) or self.content in (1, 2):
+        if self.content in (1, 2, 3) or not self.asin:
             return {}
-        with co(self.resumedb, 'rb') as fp:
-            try:
-                items = pickle.load(fp)
-            except (KeyError, pickle.UnpicklingError, EOFError):
-                items = {}
-            self.resume = items.get(self.asin, {}).get('resume', 0)
-            fp.close()
-        return items
+        self.resume = get_resume_point(_g.DATA_PATH, getattr(_g, 'MarketID', 'default'), self.asin)
+        return {self.asin: {'resume': self.resume}} if self.resume else {}
 
     def saveResumePoint(self):
-        from codecs import open as co
-        if self.content in (1, 2):
+        if self.content in (1, 2, 3) or not self.asin:
             return
-        items = self.getResumePoint()
-        with co(self.resumedb, 'wb+') as fp:
-            if self.watched:
-                items.pop(self.asin, None)
-            else:
-                items.update({self.asin: {'resume': self.video_lastpos}})
-            pickle.dump(items, fp, 2)
-            fp.close()
+        save_resume_point(_g.DATA_PATH, getattr(_g, 'MarketID', 'default'), self.asin, self.video_lastpos, watched=bool(self.watched))
 
     def onPlayBackEnded(self):
         self._failedBeforeStart()
@@ -822,7 +931,7 @@ class _AmazonPlayer(xbmc.Player):
     def onPlayBackSeek(self, time, seekOffset):
         cur_sub = jsonRPC('Player.GetProperties', 'currentsubtitle', param={'playerid': 1})
         Log(f'Seeking / Current Subtitle: {cur_sub}', Log.DEBUG)
-        if cur_sub:
+        if isinstance(cur_sub, dict) and 'index' in cur_sub:
             jsonRPC('Player.SetSubtitle', param={'playerid': 1, 'subtitle': cur_sub['index']})
 
     def updateStream(self):

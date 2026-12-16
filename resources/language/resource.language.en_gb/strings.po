@@ -393,7 +393,7 @@ msgid "Reset addon home page to default"
 msgstr ""
 
 msgctxt "#30096"
-msgid "Load season/series infos in the background"
+msgid "Load metadata in the background"
 msgstr ""
 
 msgctxt "#30097"
@@ -973,373 +973,437 @@ msgid "Adaptive (inputstream.adaptive)"
 msgstr ""
 
 msgctxt "#30313"
+msgid "In order to use the profile change function, you will need to log in again."
+msgstr ""
+
+msgctxt "#30314"
+msgid "QR Code / Web Browser"
+msgstr ""
+
+msgctxt "#30315"
+msgid "Email & Password"
+msgstr ""
+
+msgctxt "#30316"
+msgid "Scan the QR code with your smartphone or open the URL in a browser on the same network:"
+msgstr ""
+
+msgctxt "#30317"
+msgid "Enter code/URL manually"
+msgstr ""
+
+msgctxt "#30318"
+msgid "Paste redirect URL or authorization code"
+msgstr ""
+
+msgctxt "#30319"
+msgid "Kodi Prime Video – Sign In"
+msgstr ""
+
+msgctxt "#30320"
+msgid "1. Sign in to Amazon"
+msgstr ""
+
+msgctxt "#30321"
+msgid "Open Amazon Sign-In"
+msgstr ""
+
+msgctxt "#30322"
+msgid "Sign in to Amazon in the new tab (e.g. using a Passkey). After sign-in, Amazon redirects to a blank or \"Page not found\" page (/ap/maplanding?...) – this is expected!"
+msgstr ""
+
+msgctxt "#30323"
+msgid "2. Send redirect URL to Kodi"
+msgstr ""
+
+msgctxt "#30324"
+msgid "Copy the entire URL from your browser address bar, paste it below, and submit:"
+msgstr ""
+
+msgctxt "#30325"
+msgid "Send to Kodi"
+msgstr ""
+
+msgctxt "#30326"
+msgid "Sign-in sent to Kodi!"
+msgstr ""
+
+msgctxt "#30327"
+msgid "Kodi is completing the sign-in now. You can close this tab."
+msgstr ""
+
+msgctxt "#30328"
+msgid "No valid authorization code found. Please paste the full redirect URL (/ap/maplanding?...)."
+msgstr ""
+
+msgctxt "#31013"
 msgid "Use the web player interface without Widevine L1 (up to 960x540 instead of SD)"
 msgstr ""
 
 
 
 
-msgctxt "#30320"
+msgctxt "#31020"
 msgid "TV interface"
 msgstr ""
 
-msgctxt "#30321"
+msgctxt "#31021"
 msgid "Open the TV interface on start"
 msgstr ""
 
-msgctxt "#30322"
+msgctxt "#31022"
 msgid "Open the TV interface"
 msgstr ""
 
-msgctxt "#30323"
+msgctxt "#31023"
 msgid "Watchlist"
 msgstr ""
 
-msgctxt "#30324"
+msgctxt "#31024"
 msgid "Search"
 msgstr ""
 
-msgctxt "#30326"
+msgctxt "#31026"
 msgid "Highlights"
 msgstr ""
 
-msgctxt "#30327"
+msgctxt "#31027"
 msgid "Show all"
 msgstr ""
 
-msgctxt "#30328"
+msgctxt "#31028"
 msgid "Loading…"
 msgstr ""
 
-msgctxt "#30329"
+msgctxt "#31029"
 msgid "Nothing to show here"
 msgstr ""
 
-msgctxt "#30330"
+msgctxt "#31030"
 msgid "Play"
 msgstr ""
 
-msgctxt "#30332"
+msgctxt "#31032"
 msgid "Play from the beginning"
 msgstr ""
 
-msgctxt "#30333"
+msgctxt "#31033"
 msgid "Trailer"
 msgstr ""
 
-msgctxt "#30334"
+msgctxt "#31034"
 msgid "Add to watchlist"
 msgstr ""
 
-msgctxt "#30335"
+msgctxt "#31035"
 msgid "Remove from watchlist"
 msgstr ""
 
-msgctxt "#30338"
+msgctxt "#31038"
 msgid "New search"
 msgstr ""
 
-msgctxt "#30339"
+msgctxt "#31039"
 msgid "Recent searches"
 msgstr ""
 
-msgctxt "#30340"
+msgctxt "#31040"
 msgid "Add-on settings"
 msgstr ""
 
-msgctxt "#30341"
+msgctxt "#31041"
 msgid "Classic menu"
 msgstr ""
 
-msgctxt "#30342"
+msgctxt "#31042"
 msgid "Page %s"
 msgstr ""
 
-msgctxt "#30343"
+msgctxt "#31043"
 msgid "Previous page"
 msgstr ""
 
-msgctxt "#30344"
+msgctxt "#31044"
 msgid "Next page"
 msgstr ""
 
-msgctxt "#30345"
+msgctxt "#31045"
 msgid "Resume from %s"
 msgstr ""
 
-msgctxt "#30346"
+msgctxt "#31046"
 msgid "Live TV"
 msgstr ""
 
-msgctxt "#30347"
+msgctxt "#31047"
 msgid "Search Prime Video"
 msgstr ""
 
-msgctxt "#30348"
+msgctxt "#31048"
 msgid "Reload"
 msgstr ""
 
-msgctxt "#30350"
+msgctxt "#31050"
 msgid "Account"
 msgstr ""
 
-msgctxt "#30352"
+msgctxt "#31052"
 msgid "Home"
 msgstr ""
 
-msgctxt "#30353"
+msgctxt "#31053"
 msgid "Movies"
 msgstr ""
 
-msgctxt "#30354"
+msgctxt "#31054"
 msgid "TV shows"
 msgstr ""
 
-msgctxt "#30355"
+msgctxt "#31055"
 msgid "Age %s"
 msgstr ""
 
-msgctxt "#30356"
+msgctxt "#31056"
 msgid "Resume episode %s from %s"
 msgstr ""
 
-msgctxt "#30357"
+msgctxt "#31057"
 msgid "Play episode %s"
 msgstr ""
 
-msgctxt "#30358"
+msgctxt "#31058"
 msgid "Added to the watchlist"
 msgstr ""
 
-msgctxt "#30359"
+msgctxt "#31059"
 msgid "Removed from the watchlist"
 msgstr ""
 
-msgctxt "#30360"
+msgctxt "#31060"
 msgid "Details"
 msgstr ""
 
-msgctxt "#30361"
+msgctxt "#31061"
 msgid "Remove from history"
 msgstr ""
 
-msgctxt "#30362"
+msgctxt "#31062"
 msgid "Rent or buy"
 msgstr ""
 
-msgctxt "#30363"
+msgctxt "#31063"
 msgid "Rent %s"
 msgstr ""
 
-msgctxt "#30364"
+msgctxt "#31064"
 msgid "Buy %s"
 msgstr ""
 
-msgctxt "#30365"
+msgctxt "#31065"
 msgid "Renting and buying in Kodi is not available yet. Please rent or buy the title in the browser on %s or in the Prime Video app, it then appears in Kodi."
 msgstr ""
 
-msgctxt "#30366"
+msgctxt "#31066"
 msgid "PIN and purchases"
 msgstr ""
 
-msgctxt "#30367"
+msgctxt "#31067"
 msgid "Set parents' PIN (also for purchases)"
 msgstr ""
 
-msgctxt "#30368"
+msgctxt "#31068"
 msgid "Remove parents' PIN"
 msgstr ""
 
-msgctxt "#30369"
+msgctxt "#31069"
 msgid "Parents' PIN"
 msgstr ""
 
-msgctxt "#30370"
+msgctxt "#31070"
 msgid "Repeat the PIN"
 msgstr ""
 
-msgctxt "#30371"
+msgctxt "#31071"
 msgid "Wrong PIN"
 msgstr ""
 
-msgctxt "#30372"
+msgctxt "#31072"
 msgid "The PINs do not match"
 msgstr ""
 
-msgctxt "#30373"
+msgctxt "#31073"
 msgid "Confirm purchase"
 msgstr ""
 
-msgctxt "#30374"
+msgctxt "#31074"
 msgid "%s[CR]%s[CR][CR]The amount is charged to your default payment method."
 msgstr ""
 
-msgctxt "#30375"
+msgctxt "#31075"
 msgid "PIN saved"
 msgstr ""
 
-msgctxt "#30376"
+msgctxt "#31076"
 msgid "PIN removed"
 msgstr ""
 
-msgctxt "#30377"
+msgctxt "#31077"
 msgid "Purchases in Kodi are protected by the parents' PIN. Please set it now."
 msgstr ""
 
-msgctxt "#30378"
+msgctxt "#31078"
 msgid "Purchase completed"
 msgstr ""
 
-msgctxt "#30379"
+msgctxt "#31079"
 msgid "The offer is outdated. Please open the page again and try once more."
 msgstr ""
 
-msgctxt "#30380"
+msgctxt "#31080"
 msgid "The purchase could not be completed in Kodi. Please complete it in the browser on %s."
 msgstr ""
 
-msgctxt "#30381"
+msgctxt "#31081"
 msgid "Cancel purchase"
 msgstr ""
 
-msgctxt "#30382"
+msgctxt "#31082"
 msgid "Cancellation completed"
 msgstr ""
 
-msgctxt "#30383"
+msgctxt "#31083"
 msgid "Choose the order"
 msgstr ""
 
-msgctxt "#30384"
+msgctxt "#31084"
 msgid "Reason for the cancellation"
 msgstr ""
 
-msgctxt "#30385"
+msgctxt "#31085"
 msgid "%s[CR][CR]On this Amazon store purchases are cancelled in the returns assistant of the website. Open this address in a browser:[CR][CR]%s"
 msgstr ""
 
-msgctxt "#30386"
+msgctxt "#31086"
 msgid "My Stuff"
 msgstr ""
 
-msgctxt "#30387"
+msgctxt "#31087"
 msgid "Watchlist: Movies"
 msgstr ""
 
-msgctxt "#30388"
+msgctxt "#31088"
 msgid "Watchlist: TV shows"
 msgstr ""
 
-msgctxt "#30389"
+msgctxt "#31089"
 msgid "Purchases and rentals: Movies"
 msgstr ""
 
-msgctxt "#30390"
+msgctxt "#31090"
 msgid "Purchases and rentals: TV shows"
 msgstr ""
 
 
-msgctxt "#30392"
+msgctxt "#31092"
 msgid "Scan the code with your phone to cancel this purchase in the browser:"
 msgstr ""
 
-msgctxt "#30393"
+msgctxt "#31093"
 msgid "Press any key to close"
 msgstr ""
 
-msgctxt "#30394"
+msgctxt "#31094"
 msgid "Amazon may answer \"We're unable to process the withdrawal\" even if the cancellation succeeds. The title disappears from your purchases a few minutes later."
 msgstr ""
 
-msgctxt "#30395"
+msgctxt "#31095"
 msgid "Free with ads"
 msgstr ""
 
-msgctxt "#30396"
+msgctxt "#31096"
 msgid "Parental controls"
 msgstr ""
 
-msgctxt "#30397"
+msgctxt "#31097"
 msgid "PIN required from age rating…"
 msgstr ""
 
-msgctxt "#30398"
+msgctxt "#31098"
 msgid "Children's PINs…"
 msgstr ""
 
-msgctxt "#30399"
+msgctxt "#31099"
 msgid "Off"
 msgstr ""
 
-msgctxt "#30400"
+msgctxt "#31100"
 msgid "All titles"
 msgstr ""
 
-msgctxt "#30401"
+msgctxt "#31101"
 msgid "From %s"
 msgstr ""
 
-msgctxt "#30402"
+msgctxt "#31102"
 msgid "Titles without age rating"
 msgstr ""
 
-msgctxt "#30403"
+msgctxt "#31103"
 msgid "Without PIN"
 msgstr ""
 
-msgctxt "#30404"
+msgctxt "#31104"
 msgid "Any PIN, also children's PINs"
 msgstr ""
 
-msgctxt "#30405"
+msgctxt "#31105"
 msgid "Only the parents' PIN"
 msgstr ""
 
-msgctxt "#30406"
+msgctxt "#31106"
 msgid "Add child"
 msgstr ""
 
-msgctxt "#30407"
+msgctxt "#31107"
 msgid "Name of the child"
 msgstr ""
 
-msgctxt "#30408"
+msgctxt "#31108"
 msgid "Allowed titles"
 msgstr ""
 
-msgctxt "#30409"
+msgctxt "#31109"
 msgid "Up to %s"
 msgstr ""
 
-msgctxt "#30410"
+msgctxt "#31110"
 msgid "New PIN"
 msgstr ""
 
-msgctxt "#30411"
+msgctxt "#31111"
 msgid "Change age rating"
 msgstr ""
 
-msgctxt "#30412"
+msgctxt "#31112"
 msgid "Remove"
 msgstr ""
 
-msgctxt "#30413"
+msgctxt "#31113"
 msgid "PIN for %s"
 msgstr ""
 
-msgctxt "#30414"
+msgctxt "#31114"
 msgid "This PIN only unlocks titles up to %s."
 msgstr ""
 
-msgctxt "#30415"
+msgctxt "#31115"
 msgid "This PIN is already in use."
 msgstr ""
 
-msgctxt "#30416"
+msgctxt "#31116"
 msgid "Please set the parents' PIN first. It also protects purchases."
 msgstr ""
 
-msgctxt "#30417"
+msgctxt "#31117"
 msgid "Parental controls have been turned off."
 msgstr ""

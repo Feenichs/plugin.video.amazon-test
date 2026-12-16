@@ -328,23 +328,23 @@ class HomeWindow(xbmcgui.WindowXML):
                 continue
             tabs.append({'id': key, 'title': node.get('title', ''), 'url': url})
         if not tabs:
-            tabs = [{'id': 'home', 'title': getString(30352), 'url': vp + '/storefront'},
-                    {'id': 'movies', 'title': getString(30353), 'url': vp + '/movie'},
-                    {'id': 'tv', 'title': getString(30354), 'url': vp + '/tv'},
-                    {'id': 'livetv', 'title': getString(30346), 'url': vp + '/livetv'}]
+            tabs = [{'id': 'home', 'title': getString(31052), 'url': vp + '/storefront'},
+                    {'id': 'movies', 'title': getString(31053), 'url': vp + '/movie'},
+                    {'id': 'tv', 'title': getString(31054), 'url': vp + '/tv'},
+                    {'id': 'livetv', 'title': getString(31046), 'url': vp + '/livetv'}]
         if not _g.UsePrimeVideo:
             # the page of the "Free with ads" rows, the website has no menu entry for it
             position = next((i + 1 for i, tab in enumerate(tabs) if 'streamfree' in tab['url']), min(1, len(tabs)))
-            tabs.insert(position, {'id': TAB_FREE_WITH_ADS, 'title': getString(30395), 'url': FREE_WITH_ADS_URL})
+            tabs.insert(position, {'id': TAB_FREE_WITH_ADS, 'title': getString(31095), 'url': FREE_WITH_ADS_URL})
         # "My Stuff" like in the app: watchlist and purchases and rentals (video library), split into
         # movies and TV shows with the filters of the website
-        tabs.append({'id': TAB_WATCHLIST, 'title': getString(30386), 'url': vp + '/mystuff/watchlist',
-                     'sections': [(vp + '/mystuff/watchlist/movie/', getString(30387)),
-                                  (vp + '/mystuff/watchlist/tv/', getString(30388)),
-                                  (vp + '/mystuff/library/movie/', getString(30389)),
-                                  (vp + '/mystuff/library/tv/', getString(30390))]})
-        tabs.append({'id': TAB_SEARCH, 'title': getString(30324), 'url': None})
-        tabs.append({'id': TAB_ACCOUNT, 'title': getString(30350), 'url': None})
+        tabs.append({'id': TAB_WATCHLIST, 'title': getString(31086), 'url': vp + '/mystuff/watchlist',
+                     'sections': [(vp + '/mystuff/watchlist/movie/', getString(31087)),
+                                  (vp + '/mystuff/watchlist/tv/', getString(31088)),
+                                  (vp + '/mystuff/library/movie/', getString(31089)),
+                                  (vp + '/mystuff/library/tv/', getString(31090))]})
+        tabs.append({'id': TAB_SEARCH, 'title': getString(31024), 'url': None})
+        tabs.append({'id': TAB_ACCOUNT, 'title': getString(31050), 'url': None})
         return tabs
 
     def _selected_tab(self):
@@ -414,27 +414,27 @@ class HomeWindow(xbmcgui.WindowXML):
         cached = self._cache.get(url)
         if use_cache and cached and now - cached[0] < CACHE_SECONDS:
             return cached[1]
-        rows, next_url = data.rows_page(url, getString(30326))
+        rows, next_url = data.rows_page(url, getString(31026))
         self._cache[url] = (now, rows, next_url)
         return rows
 
     def _search_rows(self):
-        rows = [{'title': getString(30324), 'items': [
-            data.make_item(data.KIND_ACTION, getString(30338), action='search')]}]
+        rows = [{'title': getString(31024), 'items': [
+            data.make_item(data.KIND_ACTION, getString(31038), action='search')]}]
         history = json.loads(getConfig('search_history', '[]'))
         if history:
-            rows.append({'title': getString(30339), 'items': [
+            rows.append({'title': getString(31039), 'items': [
                 data.make_item(data.KIND_ACTION, query, action='search_query')
                 for query in history]})
         return rows
 
     def _account_rows(self):
         items = [
-            data.make_item(data.KIND_ACTION, getString(30340), action='settings'),
-            data.make_item(data.KIND_ACTION, getString(30341), action='classic'),
-            data.make_item(data.KIND_ACTION, getString(30348), action='refresh'),
+            data.make_item(data.KIND_ACTION, getString(31040), action='settings'),
+            data.make_item(data.KIND_ACTION, getString(31041), action='classic'),
+            data.make_item(data.KIND_ACTION, getString(31048), action='refresh'),
         ]
-        return [{'title': self._user_name() or getString(30350), 'items': items}]
+        return [{'title': self._user_name() or getString(31050), 'items': items}]
 
     # Rows
 
@@ -489,7 +489,7 @@ class HomeWindow(xbmcgui.WindowXML):
             if not items:
                 continue
             if row.get('more') or row.get('see_more') or len(row['items']) > data.ROW_MAX_ITEMS:
-                items.append(data.make_item(data.KIND_ALL, getString(30327), row_title=row['title'],
+                items.append(data.make_item(data.KIND_ALL, getString(31027), row_title=row['title'],
                                             more=row, thumb=''))
             with self._lock:
                 if self._stale(generation):
@@ -603,7 +603,7 @@ class HomeWindow(xbmcgui.WindowXML):
             # the row continues on its own page
             source = self._new_source(row['see_more'])
         source['seen'] = {i['asin'] for i in source['items'] if i['asin']}
-        self._open_grid(item['row_title'] or getString(30327), source)
+        self._open_grid(item['row_title'] or getString(31027), source)
 
     @staticmethod
     def _new_source(url):
@@ -618,7 +618,7 @@ class HomeWindow(xbmcgui.WindowXML):
         source = view['source']
         page = view['page']
         panel = self.getControl(GRID_PANEL)
-        title = view['title'] if page == 1 else f"{view['title']} · {getString(30342) % page}"
+        title = view['title'] if page == 1 else f"{view['title']} · {getString(31042) % page}"
         self.setProperty('view', 'grid')
         self.setProperty('page_title', title)
         self.setProperty('empty', '')
@@ -632,9 +632,9 @@ class HomeWindow(xbmcgui.WindowXML):
                 return
             items = source['items'][start:end]
             if page > 1:
-                items.insert(0, data.make_item(data.KIND_BACK, getString(30343)))
+                items.insert(0, data.make_item(data.KIND_BACK, getString(31043)))
             if len(source['items']) > end or source['next_url']:
-                items.append(data.make_item(data.KIND_NEXT, getString(30344)))
+                items.append(data.make_item(data.KIND_NEXT, getString(31044)))
             with self._lock:
                 if self._stale(generation):
                     return
@@ -710,7 +710,7 @@ class HomeWindow(xbmcgui.WindowXML):
         self._start(_run)
 
     def _set_detail_properties(self, info):
-        meta = [info.get('year'), info.get('runtime'), info.get('rating') and getString(30355) % info['rating'],
+        meta = [info.get('year'), info.get('runtime'), info.get('rating') and getString(31055) % info['rating'],
                 'UHD' if info.get('uhd') else '']
         self.setProperty('detail_title', info.get('title', ''))
         self.setProperty('detail_season', info.get('season_title', ''))
@@ -727,25 +727,25 @@ class HomeWindow(xbmcgui.WindowXML):
         episodes = info.get('episodes') or []
         if info['mediatype'] == 'movie':
             if feature and feature['resume'] > 0:
-                buttons.append(('resume', getString(30345) % _format_time(feature['resume'])))
-                buttons.append(('start', getString(30332)))
+                buttons.append(('resume', getString(31045) % _format_time(feature['resume'])))
+                buttons.append(('start', getString(31032)))
             elif feature or info.get('entitled'):
                 # titles that have to be rented, bought or subscribed first have no playback action
-                buttons.append(('play', getString(30330)))
+                buttons.append(('play', getString(31030)))
         elif episodes:
             resume = next((e for e in episodes if 0 < e['progress'] < 95), None)
             if resume:
-                buttons.append(('episode', getString(30356) % (resume['episode'], _format_time(resume['resume']))))
+                buttons.append(('episode', getString(31056) % (resume['episode'], _format_time(resume['resume']))))
             else:
-                buttons.append(('episode', getString(30357) % episodes[0]['episode']))
+                buttons.append(('episode', getString(31057) % episodes[0]['episode']))
         if info.get('offers'):
-            buttons.append(('offers', getString(30362)))
+            buttons.append(('offers', getString(31062)))
         if info.get('trailer'):
-            buttons.append(('trailer', getString(30333)))
+            buttons.append(('trailer', getString(31033)))
         if info.get('refund'):
-            buttons.append(('refund', getString(30381)))
+            buttons.append(('refund', getString(31081)))
         if info.get('watchlist'):
-            buttons.append(('watchlist', getString(30335 if info.get('in_watchlist') else 30334)))
+            buttons.append(('watchlist', getString(31035 if info.get('in_watchlist') else 31034)))
         self._buttons = [b[0] for b in buttons]
         control = self.getControl(BUTTON_LIST)
         control.reset()
@@ -828,9 +828,9 @@ class HomeWindow(xbmcgui.WindowXML):
             if data.watchlist_toggle(info['watchlist'], add):
                 info['in_watchlist'] = add
                 self._cache = {}
-                label = getString(30335 if add else 30334)
+                label = getString(31035 if add else 31034)
                 self.getControl(BUTTON_LIST).getListItem(position).setLabel(label)
-                xbmcgui.Dialog().notification(_g.__plugin__, getString(30358 if add else 30359), time=2000, sound=False)
+                xbmcgui.Dialog().notification(_g.__plugin__, getString(31058 if add else 31059), time=2000, sound=False)
 
     # Items
 
@@ -849,7 +849,7 @@ class HomeWindow(xbmcgui.WindowXML):
             'tile': 'image' if thumb else 'text',
             'message': item['message'],
             'meta': '  ·  '.join(x for x in (item['year'], item['runtime'],
-                                                  item['rating'] and getString(30355) % item['rating']) if x),
+                                                  item['rating'] and getString(31055) % item['rating']) if x),
             'progress': str(item['progress']) if item['progress'] else '',
             'live': 'true' if item['kind'] == data.KIND_STATION else '',
             'logo': item['logo'],
@@ -914,19 +914,19 @@ class HomeWindow(xbmcgui.WindowXML):
         entries = []
         if kind in (data.KIND_TITLE, data.KIND_EPISODE):
             if item['resume'] > 0:
-                entries.append((getString(30345) % _format_time(item['resume']), lambda: self._play(item['asin'], item['label'], rating=item['rating'], resume=item['resume'])))
-                entries.append((getString(30332), lambda: self._play(item['asin'], item['label'], rating=item['rating'], resume=0)))
+                entries.append((getString(31045) % _format_time(item['resume']), lambda: self._play(item['asin'], item['label'], rating=item['rating'], resume=item['resume'])))
+                entries.append((getString(31032), lambda: self._play(item['asin'], item['label'], rating=item['rating'], resume=0)))
             if kind == data.KIND_TITLE:
-                entries.insert(0, (getString(30360), lambda: self._open_detail(item)))
-                entries.append((getString(30333), lambda: self._play(item['asin'], item['label'], rating=item['rating'], streamtype=1, resume=0)))
+                entries.insert(0, (getString(31060), lambda: self._open_detail(item)))
+                entries.append((getString(31033), lambda: self._play(item['asin'], item['label'], rating=item['rating'], streamtype=1, resume=0)))
                 if item['watchlist']:
-                    entries.append((getString(30334), lambda: self._toggle_watchlist(item, True)))
+                    entries.append((getString(31034), lambda: self._toggle_watchlist(item, True)))
                     if self._current_tab == TAB_WATCHLIST and not self._stack:
-                        entries.append((getString(30335), lambda: self._toggle_watchlist(item, False)))
+                        entries.append((getString(31035), lambda: self._toggle_watchlist(item, False)))
             else:
-                entries.insert(0, (getString(30330), lambda: self._play(item['asin'], item['label'], rating=item['rating'], resume=0)))
+                entries.insert(0, (getString(31030), lambda: self._play(item['asin'], item['label'], rating=item['rating'], resume=0)))
         elif kind == data.KIND_ACTION and item['action'] == 'search_query':
-            entries.append((getString(30361), lambda: self._remove_search(item['label'])))
+            entries.append((getString(31061), lambda: self._remove_search(item['label'])))
         if not entries:
             return
         choice = xbmcgui.Dialog().contextmenu([label for label, _ in entries])
@@ -936,7 +936,7 @@ class HomeWindow(xbmcgui.WindowXML):
     def _toggle_watchlist(self, item, add):
         if data.watchlist_toggle(item['watchlist'], add):
             self._cache = {}
-            xbmcgui.Dialog().notification(_g.__plugin__, getString(30358 if add else 30359), time=2000, sound=False)
+            xbmcgui.Dialog().notification(_g.__plugin__, getString(31058 if add else 31059), time=2000, sound=False)
             if not add and self._current_tab == TAB_WATCHLIST and not self._stack:
                 self._remember_focus()
                 self._show_rows(lambda: self._tab_rows(TAB_WATCHLIST))
@@ -944,7 +944,7 @@ class HomeWindow(xbmcgui.WindowXML):
     def _run_action(self, item):
         action = item['action']
         if action == 'search':
-            query = xbmcgui.Dialog().input(getString(30347)).strip()
+            query = xbmcgui.Dialog().input(getString(31047)).strip()
             if query:
                 self._search(query)
         elif action == 'search_query':
@@ -971,7 +971,7 @@ class HomeWindow(xbmcgui.WindowXML):
 
     def _play_with_resume(self, item):
         if item['resume'] > 0 and item['progress'] < 95:
-            choice = xbmcgui.Dialog().contextmenu([getString(30345) % _format_time(item['resume']), getString(30332)])
+            choice = xbmcgui.Dialog().contextmenu([getString(31045) % _format_time(item['resume']), getString(31032)])
             if choice < 0:
                 return
             self._play(item['asin'], item['label'], rating=item['rating'], resume=item['resume'] if choice == 0 else 0)
